@@ -36,7 +36,7 @@ Group skills by category:
 
 | Category | Skills |
 |---|---|
-| **Task framework** | `/work`, `/quick-work`, `/todo`, `/issue` |
+| **Task framework** | `/work`, `/quick-work`, `/todo`, `/kanban`, `/issue` |
 | **Codebase understanding** | `/conventions`, `/architecture`, `/journeys`, `/explain`, `/onboard` |
 | **Debugging & decisions** | `/debug`, `/decision` |
 | **Code review & commit** | `/code-review`, `/safe-commit`, `/safe-push` |
@@ -56,6 +56,7 @@ Task framework
   /work         — spec → generate → review → iterate framework
   /quick-work   — lite /work for small tasks
   /todo         — persistent task tracking (cross-session)
+  /kanban       — persistent Markdown board for complex work
   /issue <N>    — pull a GitHub issue and structure context
 
 Codebase understanding

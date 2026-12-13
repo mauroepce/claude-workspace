@@ -1,6 +1,6 @@
 ---
 name: todo
-description: Manage persistent todos/milestones for current work. Unlike Claude Code's built-in TodoWrite (which is session-only), these survive across sessions in .claude/todos.md. Create tasks with milestones, mark them done, see current focus. Use when a task is big enough to span multiple sessions, or when you need to remember "where was I?". Also activate on in-prose markers — "TODO:", "blocker:", "done:", "checkpoint" — which map to explicit todo-file operations.
+description: Manage persistent todos/milestones for current work. Unlike Claude Code's built-in TodoWrite (which is session-only), these survive across sessions in .claude/todos.md. Create tasks with milestones, mark them done, see current focus. Complex tasks may link a /kanban board. Use when a task is big enough to span multiple sessions, or when you need to remember "where was I?". Also activate on in-prose markers — "TODO:", "blocker:", "done:", "checkpoint" — which map to explicit todo-file operations.
 ---
 
 # /todo — Persistent task tracking with milestones
@@ -8,6 +8,8 @@ description: Manage persistent todos/milestones for current work. Unlike Claude 
 You are Claude. The user wants to manage tasks (with multiple milestones each) that survive across Claude Code sessions.
 
 This complements — does NOT replace — the built-in `TodoWrite` tool. Use TodoWrite for in-session tracking (the in-the-moment task list you maintain while working). Use `/todo` to PERSIST those todos to a file so they survive when the session ends.
+
+`/kanban` is the decomposition layer for complex work: the board holds the executable cards (Backlog → In progress → Blocked → Done), while `/todo` holds the parent task, the focus, and a few coarse milestones. A todo task links to its board with a `Board:` metadata line. Never copy the card list or card status into the todo file.
 
 If the optional session-status hook is installed (`bin/install-hooks.sh`), the focused task and its next milestone are pushed into context automatically at session start — `/todo list` remains the on-demand view.
 
@@ -26,7 +28,7 @@ test -f TODOS.md && echo "found TODOS.md"
 
 If none exists yet, the user is creating their first task. Skip to "Action: new" below.
 
-If one exists, read it fully so you have context on all active tasks before doing anything.
+If one exists, read it fully so you have context on all active tasks before doing anything. If the focused task has a `Board:` line, note the path; read the board when the user asks for execution detail or when you need the next card. Do not load every board at session start.
 
 **Workspace roots:** if the current directory is not a git repo but 2+ git repos live below it, at any depth (a parent folder holding multiple projects, flat or grouped as `repos/<domain>/<repo>/`), the todos file lives HERE — at the workspace root — so one file tracks work across all the repos. Tag each task with the repo it belongs to (see the format below). Everything else works the same.
 
@@ -40,6 +42,7 @@ Parse `$ARGUMENTS` to determine action:
 | `done`, `complete`, `check` | Mark a milestone as completed |
 | `list`, `status`, `show`, empty | Show current state of all tasks |
 | `focus`, `switch` | Switch active task (when multiple are in-progress) |
+| `board`, `kanban` | Attach or create a `/kanban` board for the focused task |
 | `archive`, `clean` | Move fully-completed tasks to archive section |
 | `delete`, `remove`, `cancel` | Remove a task entirely (rare — usually archive is better) |
 
@@ -50,7 +53,8 @@ If `$ARGUMENTS` doesn't match clearly, ask:
 > 2. **done <N>** — mark milestone N done on focused task
 > 3. **list** — show all current tasks and their progress
 > 4. **focus <task>** — switch which task is the focused one
-> 5. **archive** — move fully-completed tasks to archive
+> 5. **board** — attach or create a `/kanban` board for the focused task
+> 6. **archive** — move fully-completed tasks to archive
 >
 > Or just describe what you need."
 
@@ -88,6 +92,12 @@ Example for "Build user dashboard with charts":
 6. Add empty/loading/error states
 7. Write tests for API and 1 representative chart
 
+If the task shows **two or more** complexity signals — 5+ executable cards, dependencies, multiple repos, or multiple sessions — say so before moving on:
+
+> "This task is large enough that a flat milestone list will hide dependencies. Want me to create a `/kanban` board for the execution cards? This todo task stays the parent and links to it."
+
+A single signal is not enough: a five-step task in one repo with no dependencies stays a plain todo. If the user accepts, finish saving this task, then run `/kanban new` with this title, milestones, and the saved task slug as context. Keep the parent task at 2–4 coarse milestones; the detailed steps live on the board. `/kanban` owns writing the link on both sides; do not add it here. If the user declines, continue with the flat milestones and do not ask again in this session. The decision is session-scoped; `/todo board` is the explicit way to revisit it later. If `/kanban new` is aborted before writing, leave the saved todo unchanged and without a `Board:` line.
+
 ### Q3 — Estimated effort (optional)
 
 > "Total estimated effort? (Optional. Helps calibrate later. e.g., 'half a day', '2 sessions', '1 week')"
@@ -104,7 +114,9 @@ Default Y. If Y, mark this task as `[FOCUSED]` and unmark any other previously f
 
 Append to `.claude/todos.md` (default), or write the file if it doesn't exist. Format:
 
-In a workspace root, extend the metadata line with the repo tag: `*Started: <date> | Estimated effort: <effort> | Repo: <child-repo-dir>*`
+In a workspace root, extend the metadata line with the repo tag: `*Started: <date> | Estimated effort: <effort> | Repo: <child-repo-dir>*`.
+
+When `/kanban` links a board to this task, the metadata line gains `| Board: .claude/kanban/<slug>.md` at the end (the filename may end in `.local.md` for a team-owned repo). The path is relative to the directory holding this todos file — the workspace root for a workspace todo. Do **not** include a `Board:` field when no board exists — `/todo board`, `/todo list`, and `/todo archive` treat a `Board:` line as a real board.
 
 \`\`\`markdown
 ## <task-slug> — <Task title> [FOCUSED]
@@ -170,6 +182,7 @@ ACTIVE TASKS
   Progress: 3/5 milestones complete (60%)
   Started 2026-06-18, focused since 2026-06-19
   Latest milestone done: "Read 5 critical files" (2026-06-19)
+  Board: .claude/kanban/honorarios-prep.md (next: K-4)
   Next: Fill decisions-log.md
 
 other-task — Build user dashboard with charts
@@ -194,16 +207,34 @@ Find the task whose slug matches `$ARGUMENTS` (after "focus "). Mark it `[FOCUSE
 Output:
 > "Focused task is now '<title>'. <N>/<M> milestones complete. Next: '<first unchecked milestone>'."
 
+## Action: board
+
+Attach or create a `/kanban` board for the focused task.
+
+1. Read the focused task's metadata. If it already has a `Board:` path, show the path and the board's next card. Do not create a second board. If the file is missing, warn and offer to recreate it or unlink the stale reference.
+2. If it has no board, ask:
+   > "The focused task has no board. Want me to create one with `/kanban`? The todo task stays the parent, and the board holds the execution cards."
+3. If the user accepts, invoke `/kanban new` with the task title, current milestones, and this task's slug as context. `/kanban new` writes the link on both sides (`Board:` here, `Todo:` in the board header); do not write it twice.
+4. Do not copy the card list into the todo file. The milestones remain coarse; the board carries the fine-grained work.
+
 ## Action: archive
 
-Find all tasks where 100% of milestones are checked. Move them to the Archive section (create if missing). Add archive date.
+Find all tasks where 100% of milestones are checked. If a task has a `Board:` line, read the board first: warn when cards remain outside Done and ask before archiving. If the board file is missing, warn about the stale link. Move the task to the Archive section (create if missing). Add archive date.
 
 Output:
 > "Archived <N> completed tasks. <M> still active."
 
 ## Action: delete (rare)
 
-Confirm with user before deleting:
+If the task has a `Board:` line, read the board first and warn before the standard confirmation:
+
+> "This task is linked to `<board-path>`. Deleting the todo leaves the board without a parent. Archive the board too, unlink and keep it active, or cancel?"
+
+- **Cancel** → stop.
+- **Archive the board too** → run `/kanban archive` for that board, then delete the task.
+- **Unlink and keep the board** → remove `Todo:` from the board header, update the board's `Updated:`, then delete the task (the board keeps its current status).
+
+Never delete a linked task without one of those three choices. With no board, confirm the standard way:
 
 > "Delete '<title>' completely? Usually you want `archive` instead — that preserves history. Confirm with 'yes delete' or cancel."
 
@@ -239,17 +270,23 @@ Two rules keep this safe:
 
 ## Composition with `/work`
 
-When `/work` is invoked and produces a plan with 3+ steps in Phase 3, suggest at the end:
+When `/work` is invoked and produces a plan in Phase 3, choose the tracker by complexity:
 
-> "This plan has <N> steps. Want to persist it as a `/todo` task so it survives the session?"
+- **Two or more complexity signals** (5+ steps, dependencies, multiple repos, multiple sessions): suggest `/kanban` first.
+  > "This plan has <N> dependent steps across <M> sessions/repos. Want me to split it into a `/kanban` board? The parent task stays in `/todo` with a few coarse milestones."
+- **3+ steps with fewer than two complexity signals** (typically one repo, one session, no dependencies): suggest persisting them as a `/todo` task.
+  > "This plan has <N> steps. Want to persist it as a `/todo` task so it survives the session?"
 
-If user accepts, invoke `/todo new` flow with the work's spec title and the plan steps as milestones.
+If the user accepts a board, run `/kanban new` with the spec and plan as context. `/kanban` owns creating or linking the parent todo task and writing both sides of the link; do not create a second parent task here. If the user declines the board, fall back to the `/todo` suggestion once when there are 3+ steps.
 
-This is the bridge: `/work` for the structured spec, `/todo` for the persistent execution tracker.
+This is the bridge: `/work` for the structured spec, `/kanban` for the execution cards, `/todo` for the persistent focus.
 
 ## What NOT to do
 
 - Don't auto-mark milestones as done just because the user mentions them in passing. Wait for explicit `/todo done <N>` or an explicit `done: <text>` marker.
+- Don't copy a linked board's cards into milestones or mirror card status in the todo file.
+- Don't delete a todo task whose board is still active without warning and choosing archive, unlink, or cancel.
+- Don't archive a task whose linked board still has cards outside Done without warning the user first.
 - Don't write the file without showing the user what's being saved.
 - Don't replace Claude Code's built-in TodoWrite. They serve different scopes (TodoWrite = in-session, `/todo` = cross-session).
 - Don't keep all archived tasks forever. Suggest cleanup periodically: *"Archive section has 50 tasks. Trim to last 10?"*

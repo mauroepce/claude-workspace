@@ -123,6 +123,15 @@ Examples of what a "first functional slice" looks like:
 
 **Wait for the user to approve the plan.** If they revise, update and re-confirm.
 
+After approval, run the complexity check before implementation:
+
+- **Two or more complexity signals** (5+ steps, dependencies, multiple repos, likely multiple sessions): propose a board.
+  > "This plan has <N> dependent steps across <M> sessions/repos. Want me to split it into a `/kanban` board? The board carries the execution cards; `/todo` keeps the parent task and the focus."
+- **3+ steps with fewer than two complexity signals** (typically one repo, one session, no dependencies): suggest `/todo` as the persistent tracker, as before.
+- **1–2 steps or a quick fix:** no tracker; proceed.
+
+A single signal is not enough: a five-step task in one repo with no dependencies stays in `/todo`. If the user accepts a board, invoke `/kanban new` with this spec and plan; `/kanban` owns creating or linking the parent todo task and writing both sides of the link, so do not create a second parent task here. If they decline, keep the existing `/todo` suggestion for 3+ steps and do not ask again in this session; `/todo board` is the re-entry point.
+
 ## Phase 4 — Implementation
 
 Now you can generate code, following the plan. After each substantial chunk:
