@@ -662,7 +662,7 @@ The workspace root usually isn't a git repo, so `INDEX.md` is invisible to every
 
 `/onboard` is the orchestrator. The three commands it runs (`/conventions`, `/architecture`, `/journeys`) are still atomic and invokable independently — you don't NEED to use `/onboard` to get them. But for the day-one experience, this single command is the right entry point.
 
-In workspace mode it also pairs with `/todo`: a workspace root is where a cross-repo `.claude/todos.md` lives (tasks tagged per repo), and the optional session-status hook surfaces the focused task from that same root at session start.
+In workspace mode it also pairs with `/todo` and `/kanban`: a workspace root is where a cross-repo `.claude/todos.md` lives (tasks tagged per repo), and a complex effort can link a board from `.claude/kanban/` at that same root. The optional session-status hook surfaces the focused task from the root at session start.
 
 ## What NOT to do
 

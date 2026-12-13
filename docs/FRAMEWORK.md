@@ -1,6 +1,6 @@
 # The Framework
 
-> A short, opinionated methodology for working with AI agents on production code. Not theoretical — the eighteen `skills/` in this repo encode it.
+> A short, opinionated methodology for working with AI agents on production code. Not theoretical — the nineteen `skills/` in this repo encode it.
 
 ## The thesis
 
@@ -14,7 +14,7 @@ The work has shifted. Writing code is no longer the senior skill — **directing
 
 This isn't novel philosophy. It's the practical operating model of senior engineers who have shipped real production code with agents in 2025–2026. The commands in this repo make it executable.
 
-## The eighteen skills
+## The nineteen skills
 
 Each skill is a folder `skills/<name>/SKILL.md` installed to `~/.claude/skills/`. Two invocation paths:
 
@@ -54,9 +54,9 @@ Complements — does NOT replace — Claude Code's built-in `TodoWrite` tool:
 - `TodoWrite` is **in-session** — the moment-to-moment task list while working
 - `/todo` is **cross-session** — survives when you close Claude Code
 
-Composition: when `/work` Phase 3 produces a plan with 3+ steps, it suggests persisting them as a `/todo` task. `/work` for the structured spec, `/todo` for the execution tracker that survives.
+Composition: when `/work` Phase 3 produces a plan with fewer than two complexity signals (typically 3+ linear steps in one repo and one session), it suggests persisting them as a `/todo` task. With two or more signals (5+ steps, dependencies, multiple repos, multiple sessions), it proposes `/kanban` first. `/work` for the structured spec, `/kanban` for the execution cards, `/todo` for the focus that survives.
 
-Actions: `new`, `done <N>`, `list`, `focus <task>`, `archive`, `delete`. Notes can be appended at any time to capture decisions/blockers/learnings — gold for the "where was I?" moment after a long break.
+Actions: `new`, `done <N>`, `list`, `focus <task>`, `board`, `archive`, `delete`. Notes can be appended at any time to capture decisions/blockers/learnings — gold for the "where was I?" moment after a long break.
 
 Two additions make it push instead of pull:
 
@@ -64,6 +64,16 @@ Two additions make it push instead of pull:
 - **The session-status hook** (optional, `bin/install-hooks.sh`) reads the todos file at session start and pushes the focused task + next milestone into context. See § Deterministic status below.
 
 Workspace-aware: in a parent folder holding multiple repos (no root `.git`, 2+ git repos at any depth), the todos file lives at the workspace root and tasks carry a `Repo:` tag.
+
+#### `/kanban` — persistent board for complex work
+
+Breaks an effort that is too large for a flat milestone list into self-contained cards across four fixed columns: **Backlog**, **In progress**, **Blocked**, **Done**. Each card carries a mandatory `Done when` acceptance test plus optional files, verify command, dependencies, and repo tag. IDs are stable; moving a card never renumbers it.
+
+The board is plain Markdown at `.claude/kanban/<slug>.md` (or `.local.md` in a team-owned repo). One board per effort, readable in any editor and diffable in a PR. No renderer, no dependency.
+
+Composition with `/todo`: the todo task is the parent (focus plus 2–4 coarse milestones), the board is the execution breakdown. The link is bidirectional metadata (`Board:` in the todo task, `Todo:` in the board header) and never duplicates card status. `/kanban` owns creating or linking the parent todo task and writing both sides of that link. `/work` and `/todo` propose a board when a plan or task shows two or more complexity signals (5+ steps, dependencies, multiple repos, multiple sessions); one signal alone stays in `/todo`. The board is never created silently.
+
+The session-start hook reads `/todo`, not the board. That is deliberate: the hook pushes the focused task and its next milestone, while the board stays the place where execution detail lives. Keep the parent task accurate when the board moves.
 
 #### `/issue <number>` — GitHub issue intake
 
@@ -276,6 +286,7 @@ org-workspace/                 no .git · open Claude Code HERE
 ├── STATUS.md                  where we are and what happens next
 ├── DECISIONS.md               cross-repo choices and their why
 ├── .claude/todos.md           one focus list, each task tagged by repo
+├── .claude/kanban/            one board per complex effort, linked from /todo
 │
 ├── service-api/               ordinary git repo, untouched
 │   ├── .git/
@@ -295,6 +306,7 @@ The skills already cooperate at this layer without configuration:
 - `/onboard` detects a workspace folder (no root `.git`, 2+ repos at any depth, including `repos/<domain>/<repo>/`) and produces the root `INDEX.md` plus full per-repo packages on demand, instead of one muddled cross-stack report. Discovery is recursive, compares the tree with the existing index before regenerating it, and reports worktrees, submodules and nested clones instead of silently counting them.
 - `/add-repo` is the explicit write side: it reads the map, proposes a destination, validates it, and clones only after confirmation — never a hook that guesses from a URL.
 - `/todo` keeps the task list at the workspace root with `Repo:` tags; a single focus list for work that hops between repos.
+- `/kanban` keeps one board per complex effort at the root (`.claude/kanban/`), linked from the workspace todo task and tagged per card, so a cross-repo effort has a single execution view.
 - The **session-status hook** reads that root todos file, so opening Claude Code at the workspace root starts the session already knowing the focused task and its next milestone.
 - `/decision` at the root records the choices that span repos ("front consumes service errors as RFC 7807", "auth lives in the service, front only refreshes tokens").
 - Per-repo state stays in each repo, where its git history belongs.
@@ -557,6 +569,7 @@ One rule governs every file a skill writes into someone's repository:
 ├── journeys-diagram.md     what the code does          /journeys
 ├── onboarding.md           where to start reading      /onboard
 ├── todos.md                cross-session tasks         /todo
+├── kanban/<slug>.md        execution cards             /kanban
 ├── decisions-log.md        choices and their why       /decision
 ├── specs/<slug>.md         the spec under way          /work, /issue
 ├── lessons/

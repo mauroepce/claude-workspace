@@ -2,11 +2,11 @@
 
 # claude-workspace
 
-**A senior workflow for Claude Code, encoded as 18 skills, 4 hooks, and one habit: open the session one level above the repos.**
+**A senior workflow for Claude Code, encoded as 19 skills, 4 hooks, and one habit: open the session one level above the repos.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![Plugin version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmauroepce%2Fclaude-workspace%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=plugin&color=6C63FF)](./.claude-plugin/plugin.json)
-[![Skills](https://img.shields.io/badge/skills-18-C9A84C)](./docs/FRAMEWORK.md#the-eighteen-skills)
+[![Skills](https://img.shields.io/badge/skills-19-C9A84C)](./docs/FRAMEWORK.md#the-nineteen-skills)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](./CONTRIBUTING.md)
 
 </div>
@@ -85,7 +85,7 @@ curl -fsSL https://raw.githubusercontent.com/mauroepce/claude-workspace/main/bin
 ```
 
 Installs:
-- 18 skills to `~/.claude/skills/<name>/SKILL.md` (invoked as bare `/work`, `/conventions`, ...)
+- 19 skills to `~/.claude/skills/<name>/SKILL.md` (invoked as bare `/work`, `/conventions`, ...)
 - 9 code templates + 1 CI workflow template to `~/.claude/templates/`
 - The `code-reviewer` subagent to `~/.claude/agents/`
 
@@ -127,6 +127,7 @@ org-workspace/                 no .git · open Claude Code HERE
 ├── STATUS.md                  where we are and what happens next
 ├── DECISIONS.md               cross-repo choices and their why
 ├── .claude/todos.md           one focus list, each task tagged by repo
+├── .claude/kanban/            one board per complex effort, linked from /todo
 │
 ├── service-api/               ordinary git repo, untouched
 │   ├── .git/
@@ -139,7 +140,7 @@ org-workspace/                 no .git · open Claude Code HERE
 
 </details>
 
-`/onboard` detects this shape automatically (no root `.git`, 2+ repos at any depth, including `repos/<domain>/<repo>/`) and builds the `INDEX.md`; `/todo` keeps one focus list across repos; the session-start hook pushes the focused task into context the moment you open the session. Each repo also declares the names it answers to in `.claude/handles.md`, and the INDEX derives the edges between them with one batched grep — so a cross-repo task opens the two or three repos it needs instead of all twelve. The child repos stay untouched — no submodules, no workspace build, nothing to explain to your team. The layer exists for memory, not for tooling: it's what makes "where was I with this client?" a question the session answers instead of asks.
+`/onboard` detects this shape automatically (no root `.git`, 2+ repos at any depth, including `repos/<domain>/<repo>/`) and builds the `INDEX.md`; `/todo` keeps one focus list across repos; `/kanban` adds a root board when an effort is too large for a flat list, linked from its parent task; the session-start hook pushes the focused task into context the moment you open the session. Each repo also declares the names it answers to in `.claude/handles.md`, and the INDEX derives the edges between them with one batched grep — so a cross-repo task opens the two or three repos it needs instead of all twelve. The child repos stay untouched — no submodules, no workspace build, nothing to explain to your team. The layer exists for memory, not for tooling: it's what makes "where was I with this client?" a question the session answers instead of asks.
 
 Discovery is recursive: a flat workspace and a `repos/` container both work, and worktrees, submodules and nested clones are reported instead of silently counted. `/add-repo` is the write side — it reads the map, proposes a destination, and clones only after you confirm.
 
@@ -160,6 +161,7 @@ Works for an organization's repo fleet, a service + front product pair, or any m
 | `/work` | Spec-first task framework: spec (persisted) → context → plan → implement → review |
 | `/quick-work` | Lite version of `/work` for small tasks (single-file edits, fixes) |
 | `/todo` | Persistent task tracking with milestones, survives across sessions; in-prose markers (`TODO:`/`blocker:`/`done:`); workspace-aware |
+| `/kanban` | Persistent Markdown board for complex work: self-contained cards across Backlog, In progress, Blocked, and Done; links to a `/todo` parent without duplicating status |
 | `/issue <N>` | Pull a GitHub issue, structure its context, hand off to `/work` |
 | `/debug` | Hypothesis-driven debugging: root cause over symptom; archives lessons to `docs/mistakes/` |
 | `/conventions` | Scan codebase for style patterns, persist to `.claude/conventions.md` |
@@ -216,7 +218,7 @@ curl -fsSL https://raw.githubusercontent.com/mauroepce/claude-workspace/main/bin
 **Uninstall** — plugin installs: from `/plugin`. Curl installs:
 
 ```bash
-rm -rf ~/.claude/skills/{work,quick-work,todo,issue,debug,conventions,architecture,journeys,explain,decision,code-review,safe-commit,safe-push,scaffold,onboard,add-repo,isolate,commands}
+rm -rf ~/.claude/skills/{work,quick-work,todo,kanban,issue,debug,conventions,architecture,journeys,explain,decision,code-review,safe-commit,safe-push,scaffold,onboard,add-repo,isolate,commands}
 rm -rf ~/.claude/templates/
 ```
 

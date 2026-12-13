@@ -13,6 +13,7 @@
 #   /work         — spec → generate → review → iterate framework
 #   /quick-work   — lite /work for small tasks (single-file edits, fixes)
 #   /todo         — persistent task tracking with milestones
+#   /kanban       — persistent Markdown board for complex work
 #   /issue <N>    — pull GitHub issue, structure context, hand off to /work
 #   /debug        — hypothesis-driven debugging, root cause over symptom
 #   /conventions  — scan codebase for style/patterns (persists to file)
@@ -49,6 +50,7 @@ PERSONAL_SKILLS=(
   "work"
   "quick-work"
   "todo"
+  "kanban"
   "issue"
   "debug"
   "conventions"
@@ -185,6 +187,7 @@ echo ""
 echo "  /work         — spec-first task framework"
 echo "  /quick-work   — lite /work for small tasks"
 echo "  /todo         — persistent task tracking (cross-session)"
+echo "  /kanban       — persistent Markdown board for complex work"
 echo "  /issue <num>  — pull a GitHub issue and structure its context"
 echo "  /debug        — hypothesis-driven debugging"
 echo "  /conventions  — scan codebase for style conventions"
@@ -255,5 +258,5 @@ echo ""
 echo "Verify at any time: bash <(curl -fsSL ${RAW}/bin/verify-claude-config.sh)"
 echo ""
 echo "To update: re-run this script."
-echo "To uninstall: rm -rf ~/.claude/skills/{work,quick-work,todo,issue,debug,conventions,architecture,journeys,explain,decision,code-review,safe-commit,safe-push,scaffold,onboard,add-repo,isolate,commands} ~/.claude/templates/ ~/.claude/agents/code-reviewer.md"
+echo "To uninstall: rm -rf ~/.claude/skills/{work,quick-work,todo,kanban,issue,debug,conventions,architecture,journeys,explain,decision,code-review,safe-commit,safe-push,scaffold,onboard,add-repo,isolate,commands} ~/.claude/templates/ ~/.claude/agents/code-reviewer.md"
 echo ""
