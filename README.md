@@ -2,11 +2,11 @@
 
 # claude-workspace
 
-**A senior workflow for Claude Code, encoded as 19 skills, 4 hooks, and one habit: open the session one level above the repos.**
+**A senior workflow for Claude Code, encoded as 20 skills, 4 hooks, and one habit: open the session one level above the repos.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![Plugin version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmauroepce%2Fclaude-workspace%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=plugin&color=6C63FF)](./.claude-plugin/plugin.json)
-[![Skills](https://img.shields.io/badge/skills-19-C9A84C)](./docs/FRAMEWORK.md#the-nineteen-skills)
+[![Skills](https://img.shields.io/badge/skills-20-C9A84C)](./docs/FRAMEWORK.md#the-twenty-skills)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](./CONTRIBUTING.md)
 
 </div>
@@ -51,7 +51,7 @@ the pen     no write tools      hook: code,          hash still matches
 ## Install
 
 > [!IMPORTANT]
-> Pick **one** option. Installing both gives you every skill twice (`/work` and `/claude-workspace:work`).
+> Pick **one** distribution path: the plugin (A) or the curl installer (B/C). Installing both gives you every skill twice (`/work` and `/claude-workspace:work`).
 
 > Using GitHub Copilot or OpenCode? The skills are portable — same `SKILL.md`, different discovery paths. See [docs/HARNESSES.md](./docs/HARNESSES.md) for the supported locations and a verification step per harness.
 
@@ -85,11 +85,11 @@ curl -fsSL https://raw.githubusercontent.com/mauroepce/claude-workspace/main/bin
 ```
 
 Installs:
-- 19 skills to `~/.claude/skills/<name>/SKILL.md` (invoked as bare `/work`, `/conventions`, ...)
+- 20 skills to `~/.claude/skills/<name>/SKILL.md` (invoked as bare `/work`, `/conventions`, ...)
 - 9 code templates + 1 CI workflow template to `~/.claude/templates/`
 - The `code-reviewer` subagent to `~/.claude/agents/`
 
-Idempotent — re-run anytime to update. Backs up your modified files to `*.bak` before replacing. Legacy slash-command files from pre-skills versions are cleaned up automatically.
+Idempotent — re-run anytime to update. Backs up your modified files to `*.bak` (then `*.bak.N`) before replacing; files whose content has not changed are skipped. Legacy slash-command files from pre-skills versions are cleaned up automatically.
 
 Then add the two command hooks (requires `jq`):
 
@@ -101,6 +101,39 @@ bash <(curl -fsSL https://raw.githubusercontent.com/mauroepce/claude-workspace/m
 - **Session status** (`SessionStart`) — pushes the focused `/todo` task into context the moment the session opens.
 
 Note: the two lifecycle prompt hooks (post-edit self-check, session-close check) ship only with the plugin.
+
+</details>
+
+<details>
+<summary><b>Option C — Adopt selectively</b> (start with one skill, add only what fits)</summary>
+
+<br/>
+
+Install just the adoption advisor:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mauroepce/claude-workspace/main/bin/install-personal.sh \
+  | bash -s -- --only adopt
+```
+
+Then, inside your workspace:
+
+```
+/adopt
+```
+
+`/adopt` inspects the repo or multi-repo workspace, recommends which capabilities fit (persistent tasks, Kanban, workspace onboarding, review gates, ...), flags conflicts with skills you already have, and installs only the chosen subset. It installs at user level and never overwrites or renames an existing skill without explicit consent.
+
+Each selective install is recorded in `~/.claude/adopted.tsv`. Replaced files are backed up (`*.bak`, then `*.bak.N`), never silently overwritten.
+
+Preview the catalog without installing anything:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mauroepce/claude-workspace/main/bin/install-personal.sh \
+  | bash -s -- --list
+```
+
+This is the curl path, so commands are bare `/name`. The plugin remains the batteries-included option; do not mix the two.
 
 </details>
 
@@ -177,6 +210,7 @@ Works for an organization's repo fleet, a service + front product pair, or any m
 | `/add-repo` | Add a repo to a workspace: reads the map, proposes a destination, confirms before cloning |
 | `/isolate` | Clean workspace for tests/interviews — prevents context bleed from other projects |
 | `/commands` | List all installed personal skills with their descriptions |
+| `/adopt` | Inspect a workspace, recommend which capabilities fit, and install only the chosen subset |
 
 Full methodology and per-skill details in [`docs/FRAMEWORK.md`](./docs/FRAMEWORK.md).
 
@@ -218,7 +252,7 @@ curl -fsSL https://raw.githubusercontent.com/mauroepce/claude-workspace/main/bin
 **Uninstall** — plugin installs: from `/plugin`. Curl installs:
 
 ```bash
-rm -rf ~/.claude/skills/{work,quick-work,todo,kanban,issue,debug,conventions,architecture,journeys,explain,decision,code-review,safe-commit,safe-push,scaffold,onboard,add-repo,isolate,commands}
+rm -rf ~/.claude/skills/{work,quick-work,todo,kanban,issue,debug,conventions,architecture,journeys,explain,decision,code-review,safe-commit,safe-push,scaffold,onboard,add-repo,isolate,commands,adopt}
 rm -rf ~/.claude/templates/
 ```
 

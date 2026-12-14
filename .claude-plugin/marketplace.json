@@ -8,7 +8,7 @@
     {
       "name": "claude-workspace",
       "source": "./",
-      "description": "Senior workflow toolkit: 19 skills (incl. recursive multi-repo workspace onboarding, /add-repo, and persistent /kanban boards), code-reviewer subagent, two deterministic hooks (commit gate, session-start status). Skills install namespaced (/claude-workspace:work); templates ship separately via the curl installer."
+      "description": "Senior workflow toolkit: 20 skills (incl. selective /adopt, recursive multi-repo workspace onboarding, /add-repo, and persistent /kanban boards), code-reviewer subagent, two deterministic hooks (commit gate, session-start status). Skills install namespaced (/claude-workspace:work); templates ship separately via the curl installer."
     }
   ]
 }

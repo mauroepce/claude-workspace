@@ -1,0 +1,21 @@
+# id	group	requires	summary
+adopt	Meta		Inspect this workspace, recommend which toolkit capabilities fit, and install only the chosen subset.
+commands	Meta		List every installed personal skill with its description and install date.
+work	Focus & persistence		Spec-first task framework persisted under .claude/specs/.
+quick-work	Focus & persistence		Lite /work for single-file edits, small fixes and micro-refactors.
+todo	Focus & persistence		Persistent cross-session task tracking with milestones and a focus list.
+kanban	Focus & persistence	todo	Persistent Markdown board for complex work, linked to a /todo parent without duplicating status.
+decision	Focus & persistence		Capture a technical decision with alternatives, reasoning and confidence.
+issue	Focus & persistence	work	Pull a GitHub issue, structure its context and hand off to /work.
+onboard	Codebase understanding	conventions,architecture,journeys	Day-one onboarding package; workspace mode discovers repos and builds INDEX.md.
+conventions	Codebase understanding		Scan the codebase for style and patterns; persist to .claude/conventions.md.
+architecture	Codebase understanding		Scan the codebase structure; persist to .claude/architecture-map.md.
+journeys	Codebase understanding		Detect user-facing flows and produce Mermaid sequence diagrams.
+explain	Codebase understanding		Explain a system, bug or decision from the foundations up.
+add-repo	Workspace		Add a repo to a multi-repo workspace with a proposed destination and confirmation.
+code-review	Safety		Quality review of staged or specified changes with a clean-context reviewer.
+safe-commit	Safety	code-review	Review the diff, check the spec, and commit with explicit confirmation.
+safe-push	Safety	code-review	Full-branch review and push; refuses main/master without an extra confirmation.
+debug	Quality		Hypothesis-driven debugging: root cause before fix, lessons archived.
+scaffold	Startup		Insert a curated code template adapted to the current context.
+isolate	Startup		Clean isolated workspace for tests, interviews and live coding.

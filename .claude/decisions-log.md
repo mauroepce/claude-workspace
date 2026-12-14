@@ -21,3 +21,24 @@ Captured by `/decision`. Each entry follows: decision → alternative → reason
 Two files can lose sync if the link is edited manually. The board is suggested only for complex work to avoid ceremony, and the skills update the link on create, link, and archive.
 
 ---
+
+## 2 — Adoption as a separate skill, not an onboarding step
+
+*Captured: 2026-12-13 | Confidence: High*
+
+**Decision:** Add `/adopt` as a separate skill that inspects an existing workspace, recommends a subset of toolkit capabilities, and installs only the chosen ones through `install-personal.sh --only`.
+
+**Alternative considered:** (a) fold adoption into `/onboard` and ask about installation during onboarding; (b) split the marketplace into one plugin per capability group and let the plugin system handle selection; (c) keep the all-or-nothing installer and document manual cherry-picking.
+
+**Why this won:**
+- Separation of concerns: `/onboard` understands a codebase; `/adopt` equips the workspace. Mixing them would make onboarding write to `~/.claude` and re-run with side effects.
+- The curl installer already owns download, backup and legacy cleanup; `--only` reuses that mechanism instead of adding a second installer or trusting the model to copy files.
+- A single TSV catalog keeps the recommendations, the installer and the validator aligned, and `/adopt` can bootstrap itself with `--only adopt`.
+- It lowers the entry barrier: a colleague can try one capability — the workspace layer, or `/todo` + `/kanban` — without installing 20 skills.
+
+**Trade-off / known cost:**
+- v1 does not auto-merge a colliding skill, rename one, or install at project scope. Those remain manual decisions, which is safer but less magical.
+- Selective installs can leave soft cross-references pointing at skills the user did not install. The catalog covers hard dependencies; skills must still degrade gracefully when a sibling is absent.
+- One more command and one more catalog file to maintain; the validator cross-check is the mitigation.
+
+---
