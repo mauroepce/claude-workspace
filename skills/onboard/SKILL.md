@@ -217,6 +217,10 @@ Output:
 >
 > When you're ready to make changes, run `/work` — it'll auto-load the conventions file as context. Or `/quick-work` for small edits."
 
+If `~/.claude/skills/adopt/SKILL.md` exists, add one line:
+
+> "Want to tailor the rest of the toolkit to this repo? Run `/adopt` — it recommends which capabilities fit and installs only those."
+
 ## Workspace mode (parent folder with multiple repos)
 
 The folder is not a codebase — it's a workspace: every directory with `.git` is its own project, with its own stack, conventions, and team. They do not have to be direct children: `repos/<domain>/<repo>/` is the recommended layout, and a flat workspace keeps working unchanged. Onboarding it as ONE codebase would blend incompatible conventions into a muddled report, so don't. Produce two artifacts instead:

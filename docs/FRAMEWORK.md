@@ -1,6 +1,6 @@
 # The Framework
 
-> A short, opinionated methodology for working with AI agents on production code. Not theoretical — the nineteen `skills/` in this repo encode it.
+> A short, opinionated methodology for working with AI agents on production code. Not theoretical — the twenty `skills/` in this repo encode it.
 
 ## The thesis
 
@@ -14,7 +14,7 @@ The work has shifted. Writing code is no longer the senior skill — **directing
 
 This isn't novel philosophy. It's the practical operating model of senior engineers who have shipped real production code with agents in 2025–2026. The commands in this repo make it executable.
 
-## The nineteen skills
+## The twenty skills
 
 Each skill is a folder `skills/<name>/SKILL.md` installed to `~/.claude/skills/`. Two invocation paths:
 
@@ -220,6 +220,16 @@ Pick by keyword (`endpoint`, `form`, `retry`), by path (`backend/nest-controller
 Lists all installed personal commands with their descriptions, grouped by category. Use when you've forgotten the names, just installed on a new machine, or aren't sure which command to invoke for a task.
 
 It's the index. Not a replacement for `docs/FRAMEWORK.md` — just the quick "what's available?" reference.
+
+#### `/adopt` — selective adoption
+
+Installs only the capabilities that fit an existing workspace. It reads the TSV catalog (`skills/adopt/capabilities.tsv`), inspects the target (single repo, multi-repo workspace, team-owned `.claude/`, existing same-name skills, `jq`/`gh` availability), and presents a short plan with evidence: install, keep yours, or skip. Nothing is written before an explicit yes.
+
+The mechanism is `install-personal.sh --only <ids>`: it resolves hard dependencies (`kanban` pulls `todo`; `onboard` pulls conventions, architecture and journeys), backs up replaced files (`*.bak`, then `*.bak.N` — no earlier backup is overwritten), and records the adoption in `~/.claude/adopted.tsv`. `/adopt` itself is the bootstrap: `--only adopt` installs the skill plus its catalog, so it can run before the rest of the toolkit exists.
+
+This is deliberately separate from `/onboard`: onboarding understands a codebase, adoption equips the workspace. `/onboard` never installs anything. v1 does not auto-merge a colliding skill, rename one, or install at project scope; those are human decisions, and renaming would break cross-skill references.
+
+Why it matters: the plugin and the default curl install are all-or-nothing. Adoption lets someone take the one habit they need — the workspace layer, or `/todo` + `/kanban` — without the rest of the toolkit, and gives a colleague a single command to try.
 
 ## How commands compose
 

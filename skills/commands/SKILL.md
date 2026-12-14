@@ -41,7 +41,7 @@ Group skills by category:
 | **Debugging & decisions** | `/debug`, `/decision` |
 | **Code review & commit** | `/code-review`, `/safe-commit`, `/safe-push` |
 | **Scaffolding & workspace** | `/scaffold`, `/add-repo`, `/isolate` |
-| **Meta** | `/commands` (this one) |
+| **Meta** | `/commands` (this one), `/adopt` |
 
 If a skill doesn't fit any category, list it under "Other".
 
@@ -82,6 +82,7 @@ Scaffolding & workspace
 
 Meta
   /commands     — this command — list everything installed
+  /adopt        — adopt only the capabilities that fit this workspace
 
 Last update: <most recent file mtime>
 Total: <count> skills installed
