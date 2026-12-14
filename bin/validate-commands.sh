@@ -156,6 +156,78 @@ if [ -f "$INSTALL_SCRIPT" ]; then
   done <<< "$script_skills"
 fi
 
+# Check 9: capability catalog (skills/adopt/capabilities.tsv)
+CATALOG="${SKILLS_DIR}/adopt/capabilities.tsv"
+if [ -f "$CATALOG" ]; then
+  echo "→ Cross-check with skills/adopt/capabilities.tsv"
+  catalog_ids=$(awk -F '\t' '$1 !~ /^#/ && $1 != "" { print $1 }' "$CATALOG" | sort)
+  catalog_dupes=$(printf '%s\n' "$catalog_ids" | uniq -d)
+  if [ -n "$catalog_dupes" ]; then
+    echo "  ✗ catalog: duplicate ids: $(printf '%s\n' "$catalog_dupes" | paste -sd, -)"
+    errors=$((errors + 1))
+  fi
+
+  while IFS= read -r catalog_id; do
+    [ -z "$catalog_id" ] && continue
+    if [ ! -f "${SKILLS_DIR}/${catalog_id}/SKILL.md" ]; then
+      echo "  ✗ catalog: '${catalog_id}' has no skills/${catalog_id}/SKILL.md"
+      errors=$((errors + 1))
+    fi
+  done <<< "$catalog_ids"
+
+  for skill_dir in "$SKILLS_DIR"/*/; do
+    skill_name="$(basename "$skill_dir")"
+    if ! grep -qxF "$skill_name" <<< "$catalog_ids"; then
+      echo "  ✗ catalog: skills/${skill_name}/ is missing from capabilities.tsv"
+      errors=$((errors + 1))
+    fi
+  done
+
+  while IFS= read -r catalog_line; do
+    case "$catalog_line" in ''|'#'*) continue ;; esac
+    catalog_id="$(printf '%s' "$catalog_line" | cut -f1)"
+    catalog_group="$(printf '%s' "$catalog_line" | cut -f2)"
+    catalog_reqs="$(printf '%s' "$catalog_line" | cut -f3)"
+    catalog_summary="$(printf '%s' "$catalog_line" | cut -f4)"
+    catalog_fields="$(printf '%s' "$catalog_line" | awk -F '\t' '{ print NF }')"
+    if [ "$catalog_fields" -ne 4 ]; then
+      echo "  ✗ catalog: '${catalog_id}' has ${catalog_fields} fields (expected 4: id, group, requires, summary)"
+      errors=$((errors + 1))
+      continue
+    fi
+    if [ -z "$catalog_group" ] || [ -z "$catalog_summary" ]; then
+      echo "  ✗ catalog: '${catalog_id}' has an empty group or summary"
+      errors=$((errors + 1))
+    fi
+    [ -z "$catalog_reqs" ] && continue
+    saved_ifs="$IFS"
+    IFS=','
+    for catalog_req in $catalog_reqs; do
+      [ -z "$catalog_req" ] && continue
+      if [ "$catalog_req" = "$catalog_id" ]; then
+        echo "  ✗ catalog: '${catalog_id}' depends on itself"
+        errors=$((errors + 1))
+        continue
+      fi
+      if ! grep -qxF "$catalog_req" <<< "$catalog_ids"; then
+        echo "  ✗ catalog: '${catalog_id}' requires unknown '${catalog_req}'"
+        errors=$((errors + 1))
+      fi
+    done
+    IFS="$saved_ifs"
+  done < "$CATALOG"
+
+  script_skills_sorted=$(printf '%s\n' "${script_skills:-}" | sed '/^$/d' | sort)
+  if [ "$script_skills_sorted" != "$catalog_ids" ]; then
+    echo "  ✗ catalog and PERSONAL_SKILLS differ:"
+    diff <(printf '%s\n' "$catalog_ids") <(printf '%s\n' "$script_skills_sorted") | sed 's/^/    /' || true
+    errors=$((errors + 1))
+  fi
+else
+  echo "  ✗ skills/adopt/capabilities.tsv is missing"
+  errors=$((errors + 1))
+fi
+
 run_suite() {
   local suite_name=$1 suite_script=$2
   if [ -f "$suite_script" ]; then
