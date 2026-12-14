@@ -245,6 +245,7 @@ run_suite() {
 # Run behavior regression suites from source checkouts.
 run_suite "/add-repo URL normalization" "${SKILLS_DIR}/add-repo/tests/normalize-git-url.test.sh"
 run_suite "recursive workspace discovery" "${SKILLS_DIR}/onboard/tests/discover-repos.test.sh"
+run_suite "selective installer" "${REPO_ROOT}/bin/tests/install-personal.test.sh"
 
 echo ""
 echo "Summary: ${checked} skills checked, ${errors} errors, ${warnings} warnings"

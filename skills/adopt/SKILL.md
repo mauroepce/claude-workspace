@@ -15,7 +15,7 @@ The toolkit has two distribution paths, and they must not be mixed: installing b
 
 ```bash
 # Plugin install: skills are namespaced and live under the plugin cache.
-grep -Rqs 'claude-workspace' ~/.claude/plugins 2>/dev/null && echo "plugin: present"
+grep -Rqs --include='*.json' 'claude-workspace' ~/.claude/plugins 2>/dev/null && echo "plugin: present"
 grep -qs 'claude-workspace@' ~/.claude/settings.json 2>/dev/null && echo "plugin: enabled"
 
 # Curl install: user-level skill folders.
@@ -156,7 +156,7 @@ curl -fsSL https://raw.githubusercontent.com/mauroepce/claude-workspace/main/bin
 What the installer guarantees:
 
 - It installs every resolved id, including dependencies that were not named in `--only`.
-- It backs up every replaced file before writing: `*.bak`, or the next free `*.bak.N` when that backup already exists. Nothing is silently lost.
+- It backs up every replaced file before writing: `*.bak`, or the next free `*.bak.N` when that backup already exists. Nothing is silently lost, and files whose content is unchanged are skipped.
 - It records the run in `~/.claude/adopted.tsv` (timestamp, source URL, requested ids, resolved ids) only when every download succeeds.
 - It removes legacy command files only for the selected ids.
 - It does not touch the target repo and does not merge or rename skills. If a dependency exists and the user chose `keep yours`, do not pass the dependent id.

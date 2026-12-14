@@ -41,6 +41,9 @@
 #
 # Existing files with the same names are backed up before being replaced:
 # *.bak, then *.bak.1, *.bak.2, ... so an earlier backup is never overwritten.
+# Files whose content is unchanged are skipped, so re-runs stay quiet and do
+# not accumulate backups. Downloads land in a temp file first: a failed
+# download leaves the installed file untouched.
 # Legacy slash-command files (~/.claude/commands/<name>.md) from pre-skills
 # versions are removed automatically — the skill replaces them 1:1.
 
@@ -131,7 +134,12 @@ done
 
 CATALOG_URL="${RAW}/skills/adopt/capabilities.tsv"
 CATALOG_TMP="$(mktemp)"
-trap 'rm -f "$CATALOG_TMP"' EXIT
+INSTALL_TMP=""
+cleanup_tmp_files() {
+  rm -f "$CATALOG_TMP"
+  [ -z "$INSTALL_TMP" ] || rm -f "$INSTALL_TMP"
+}
+trap cleanup_tmp_files EXIT
 CATALOG_OK=0
 if curl -fsSL "$CATALOG_URL" -o "$CATALOG_TMP" 2>/dev/null; then
   CATALOG_OK=1
@@ -224,7 +232,14 @@ echo "→ Installing skills to:    $SKILLS_DIR"
 echo "→ Installing templates to: $TEMPLATES_DIR"
 echo "→ Installing agents to:    $AGENTS_DIR"
 
-if [ -d "${HOME}/.claude/plugins" ] && grep -Rqs 'claude-workspace' "${HOME}/.claude/plugins" 2>/dev/null; then
+plugin_seen=0
+if [ -d "${HOME}/.claude/plugins" ] && grep -Rqs --include='*.json' 'claude-workspace' "${HOME}/.claude/plugins" 2>/dev/null; then
+  plugin_seen=1
+fi
+if [ -f "${HOME}/.claude/settings.json" ] && grep -qs 'claude-workspace@' "${HOME}/.claude/settings.json"; then
+  plugin_seen=1
+fi
+if [ "$plugin_seen" -eq 1 ]; then
   echo ""
   echo "⚠ The claude-workspace plugin appears to be installed under ~/.claude/plugins."
   echo "  Installing the curl set too gives every skill twice (/work and /claude-workspace:work)."
@@ -236,6 +251,7 @@ echo ""
 mkdir -p "$SKILLS_DIR" "$TEMPLATES_DIR" "$AGENTS_DIR"
 
 count_installed=0
+count_unchanged=0
 count_backed_up=0
 count_failed=0
 count_removed=0
@@ -251,28 +267,135 @@ backup_path_for() {
   printf '%s' "$backup"
 }
 
+prepare_install_tmp() {
+  local dest_path="$1"
+  local label="$2"
+  local dest_dir
+
+  dest_dir="$(dirname "$dest_path")"
+  if ! mkdir -p "$dest_dir"; then
+    echo "  ✗ Failed to create ${dest_dir} for ${label}"
+    count_failed=$((count_failed + 1))
+    return 1
+  fi
+
+  # Temp file in the destination directory: the final mv is a same-filesystem
+  # rename, so a failed install can never leave a half-written file behind.
+  if ! INSTALL_TMP="$(mktemp "${dest_dir}/.install.XXXXXX")"; then
+    echo "  ✗ Failed to create a temporary file for ${label}"
+    count_failed=$((count_failed + 1))
+    return 1
+  fi
+
+  return 0
+}
+
+install_payload() {
+  local tmp="$1"
+  local dest_path="$2"
+  local label="$3"
+  local backup mode backup_made
+
+  INSTALL_TMP="$tmp"
+
+  # mktemp creates 0600; restore the mode curl -o would have produced.
+  mode="$(printf '%o' $(( 0666 & ~8#$(umask) )))"
+  if ! chmod "$mode" "$tmp"; then
+    rm -f "$tmp"
+    INSTALL_TMP=""
+    echo "  ✗ Failed to set permissions on ${label}"
+    count_failed=$((count_failed + 1))
+    return 0
+  fi
+
+  if [ -f "$dest_path" ] && cmp -s "$tmp" "$dest_path"; then
+    rm -f "$tmp"
+    INSTALL_TMP=""
+    echo "  = ${label} (unchanged)"
+    count_unchanged=$((count_unchanged + 1))
+    return 0
+  fi
+
+  if [ -f "$dest_path" ]; then
+    backup="$(backup_path_for "$dest_path")"
+    backup_made=0
+    # Hard-link the old file instead of moving it away: the final rename then
+    # replaces the destination atomically, with no window where it is missing.
+    # cp -p covers filesystems without hard links; a backup name that appeared
+    # in the meantime is never overwritten.
+    if ln -P "$dest_path" "$backup" 2>/dev/null; then
+      backup_made=1
+    elif [ ! -e "$backup" ]; then
+      if cp -p "$dest_path" "$backup"; then
+        backup_made=1
+      else
+        rm -f "$backup"
+      fi
+    fi
+    if [ "$backup_made" -eq 0 ]; then
+      rm -f "$tmp"
+      INSTALL_TMP=""
+      echo "  ✗ Failed to back up ${label}"
+      count_failed=$((count_failed + 1))
+      return 0
+    fi
+  fi
+
+  if ! mv "$tmp" "$dest_path"; then
+    rm -f "$tmp" "${backup:-}"
+    INSTALL_TMP=""
+    echo "  ✗ Failed to install ${label}"
+    count_failed=$((count_failed + 1))
+    return 0
+  fi
+
+  if [ -n "${backup:-}" ]; then
+    echo "  ⚠ ${label} existed → backed up to $(basename "$backup")"
+    count_backed_up=$((count_backed_up + 1))
+  fi
+  INSTALL_TMP=""
+  echo "  ✓ ${label}"
+  count_installed=$((count_installed + 1))
+}
+
 install_file() {
   local src_url="$1"
   local dest_path="$2"
   local label="$3"
-  local backup
+  local tmp
 
-  if [ -f "$dest_path" ]; then
-    backup="$(backup_path_for "$dest_path")"
-    mv "$dest_path" "$backup"
-    echo "  ⚠ ${label} existed → backed up to $(basename "$backup")"
-    count_backed_up=$((count_backed_up + 1))
-  fi
+  prepare_install_tmp "$dest_path" "$label" || return 0
+  tmp="$INSTALL_TMP"
 
-  mkdir -p "$(dirname "$dest_path")"
-
-  if curl -fsSL "$src_url" -o "$dest_path"; then
-    echo "  ✓ ${label}"
-    count_installed=$((count_installed + 1))
-  else
+  if ! curl -fsSL "$src_url" -o "$tmp"; then
+    rm -f "$tmp"
+    INSTALL_TMP=""
     echo "  ✗ Failed to download ${label}"
     count_failed=$((count_failed + 1))
+    return 0
   fi
+
+  install_payload "$tmp" "$dest_path" "$label"
+}
+
+install_local_file() {
+  local src_path="$1"
+  local dest_path="$2"
+  local label="$3"
+  local tmp
+
+  prepare_install_tmp "$dest_path" "$label" || return 0
+  tmp="$INSTALL_TMP"
+
+  if ! cp "$src_path" "$tmp"; then
+    rm -f "$tmp"
+    INSTALL_TMP=""
+    echo "  ✗ Failed to copy ${label}"
+    count_failed=$((count_failed + 1))
+    return 0
+  fi
+
+  install_payload "$tmp" "$dest_path" "$label"
 }
 
 # Remove stale (renamed) commands + legacy slash-command files replaced by skills
@@ -304,17 +427,7 @@ done
 case ",${SELECTED}," in
   *,adopt,*)
     if [ "$CATALOG_OK" -eq 1 ]; then
-      catalog_dest="${SKILLS_DIR}/adopt/capabilities.tsv"
-      if [ -f "$catalog_dest" ]; then
-        catalog_backup="$(backup_path_for "$catalog_dest")"
-        mv "$catalog_dest" "$catalog_backup"
-        echo "  ⚠ adopt/capabilities.tsv existed → backed up to $(basename "$catalog_backup")"
-        count_backed_up=$((count_backed_up + 1))
-      fi
-      mkdir -p "$(dirname "$catalog_dest")"
-      cp "$CATALOG_TMP" "$catalog_dest"
-      echo "  ✓ adopt/capabilities.tsv"
-      count_installed=$((count_installed + 1))
+      install_local_file "$CATALOG_TMP" "${SKILLS_DIR}/adopt/capabilities.tsv" "adopt/capabilities.tsv"
     else
       echo "  ⚠ adopt installed without its catalog (download failed); re-run to fix."
     fi
@@ -365,9 +478,9 @@ esac
 
 echo ""
 if [ $count_failed -eq 0 ]; then
-  echo "✅ ${count_installed} files installed, ${count_backed_up} backed up, ${count_removed} stale removed"
+  echo "✅ ${count_installed} installed, ${count_unchanged} unchanged, ${count_backed_up} backed up, ${count_removed} stale removed"
 else
-  echo "⚠️  ${count_installed} installed, ${count_backed_up} backed up, ${count_failed} failed, ${count_removed} stale removed"
+  echo "⚠️  ${count_installed} installed, ${count_unchanged} unchanged, ${count_backed_up} backed up, ${count_failed} failed, ${count_removed} stale removed"
   exit 1
 fi
 

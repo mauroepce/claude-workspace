@@ -225,7 +225,7 @@ It's the index. Not a replacement for `docs/FRAMEWORK.md` — just the quick "wh
 
 Installs only the capabilities that fit an existing workspace. It reads the TSV catalog (`skills/adopt/capabilities.tsv`), inspects the target (single repo, multi-repo workspace, team-owned `.claude/`, existing same-name skills, `jq`/`gh` availability), and presents a short plan with evidence: install, keep yours, or skip. Nothing is written before an explicit yes.
 
-The mechanism is `install-personal.sh --only <ids>`: it resolves hard dependencies (`kanban` pulls `todo`; `onboard` pulls conventions, architecture and journeys), backs up replaced files (`*.bak`, then `*.bak.N` — no earlier backup is overwritten), and records the adoption in `~/.claude/adopted.tsv`. `/adopt` itself is the bootstrap: `--only adopt` installs the skill plus its catalog, so it can run before the rest of the toolkit exists.
+The mechanism is `install-personal.sh --only <ids>`: it resolves hard dependencies (`kanban` pulls `todo`; `onboard` pulls conventions, architecture and journeys), backs up replaced files (`*.bak`, then `*.bak.N` — no earlier backup is overwritten), skips files whose content has not changed, and records the adoption in `~/.claude/adopted.tsv`. `/adopt` itself is the bootstrap: `--only adopt` installs the skill plus its catalog, so it can run before the rest of the toolkit exists.
 
 This is deliberately separate from `/onboard`: onboarding understands a codebase, adoption equips the workspace. `/onboard` never installs anything. v1 does not auto-merge a colliding skill, rename one, or install at project scope; those are human decisions, and renaming would break cross-skill references.
 

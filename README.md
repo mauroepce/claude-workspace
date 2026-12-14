@@ -89,7 +89,7 @@ Installs:
 - 9 code templates + 1 CI workflow template to `~/.claude/templates/`
 - The `code-reviewer` subagent to `~/.claude/agents/`
 
-Idempotent — re-run anytime to update. Backs up your modified files to `*.bak` before replacing. Legacy slash-command files from pre-skills versions are cleaned up automatically.
+Idempotent — re-run anytime to update. Backs up your modified files to `*.bak` (then `*.bak.N`) before replacing; files whose content has not changed are skipped. Legacy slash-command files from pre-skills versions are cleaned up automatically.
 
 Then add the two command hooks (requires `jq`):
 
