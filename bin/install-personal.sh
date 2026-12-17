@@ -26,6 +26,7 @@
 #   /code-review  — quality review of staged or specified changes
 #   /safe-commit  — /code-review + /security-review + commit with confirmation
 #   /safe-push    — full-branch review + push (refuses main without OK)
+#   /pr-feedback  — triage PR review comments against recorded context
 #   /scaffold     — pick a template and insert it adapted to current context
 #   /onboard      — joining a new codebase: runs conventions + architecture + journeys
 #   /add-repo     — add a repo to a workspace with a proposed, confirmed destination
@@ -68,6 +69,7 @@ PERSONAL_SKILLS=(
   "code-review"
   "safe-commit"
   "safe-push"
+  "pr-feedback"
   "scaffold"
   "onboard"
   "add-repo"
@@ -504,6 +506,7 @@ if [ "$MODE" = "all" ]; then
   echo "  /code-review  — quality review of staged changes"
   echo "  /safe-commit  — runs /code-review + /security-review + commit"
   echo "  /safe-push    — branch review + push (blocks main without OK)"
+  echo "  /pr-feedback  — triage PR review comments before applying them"
   echo "  /scaffold     — pick a template and insert it"
   echo "  /onboard      — joining a new codebase (conventions + architecture + journeys)"
   echo "  /add-repo     — add a repo to a workspace (proposed destination + confirmation)"
@@ -589,5 +592,5 @@ echo ""
 echo "Verify at any time: bash <(curl -fsSL ${RAW}/bin/verify-claude-config.sh)"
 echo ""
 echo "To update: re-run this script (same --only list for a subset)."
-echo "To uninstall everything: rm -rf ~/.claude/skills/{work,quick-work,todo,kanban,issue,debug,conventions,architecture,journeys,explain,decision,code-review,safe-commit,safe-push,scaffold,onboard,add-repo,isolate,commands,adopt} ~/.claude/templates/ ~/.claude/agents/code-reviewer.md"
+echo "To uninstall everything: rm -rf ~/.claude/skills/{work,quick-work,todo,kanban,issue,debug,conventions,architecture,journeys,explain,decision,code-review,safe-commit,safe-push,pr-feedback,scaffold,onboard,add-repo,isolate,commands,adopt} ~/.claude/templates/ ~/.claude/agents/code-reviewer.md"
 echo ""

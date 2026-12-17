@@ -16,6 +16,7 @@ add-repo	Workspace		Add a repo to a multi-repo workspace with a proposed destina
 code-review	Safety		Quality review of staged or specified changes with a clean-context reviewer.
 safe-commit	Safety	code-review	Review the diff, check the spec, and commit with explicit confirmation.
 safe-push	Safety	code-review	Full-branch review and push; refuses main/master without an extra confirmation.
+pr-feedback	Safety		Triage PR/MR review comments against the ticket, recorded decisions and other branches before applying them.
 debug	Quality		Hypothesis-driven debugging: root cause before fix, lessons archived.
 scaffold	Startup		Insert a curated code template adapted to the current context.
 isolate	Startup		Clean isolated workspace for tests, interviews and live coding.

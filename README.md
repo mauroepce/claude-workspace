@@ -2,11 +2,11 @@
 
 # claude-workspace
 
-**A senior workflow for Claude Code, encoded as 20 skills, 4 hooks, and one habit: open the session one level above the repos.**
+**A senior workflow for Claude Code, encoded as 21 skills, 4 hooks, and one habit: open the session one level above the repos.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![Plugin version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmauroepce%2Fclaude-workspace%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=plugin&color=6C63FF)](./.claude-plugin/plugin.json)
-[![Skills](https://img.shields.io/badge/skills-20-C9A84C)](./docs/FRAMEWORK.md#the-twenty-skills)
+[![Skills](https://img.shields.io/badge/skills-21-C9A84C)](./docs/FRAMEWORK.md#the-twenty-one-skills)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](./CONTRIBUTING.md)
 
 </div>
@@ -85,7 +85,7 @@ curl -fsSL https://raw.githubusercontent.com/mauroepce/claude-workspace/main/bin
 ```
 
 Installs:
-- 20 skills to `~/.claude/skills/<name>/SKILL.md` (invoked as bare `/work`, `/conventions`, ...)
+- 21 skills to `~/.claude/skills/<name>/SKILL.md` (invoked as bare `/work`, `/conventions`, ...)
 - 9 code templates + 1 CI workflow template to `~/.claude/templates/`
 - The `code-reviewer` subagent to `~/.claude/agents/`
 
@@ -207,6 +207,7 @@ Works for an organization's repo fleet, a service + front product pair, or any m
 | `/code-review` | Quality review of staged changes (atomic, reusable) |
 | `/safe-commit` | `/code-review` + `/security-review` + spec check + commit with confirmation |
 | `/safe-push` | Full-branch review + push (refuses main without OK) |
+| `/pr-feedback` | Triage PR/MR review comments against the ticket, recorded decisions and other branches before applying them; cites sources and drafts replies, never posts |
 | `/scaffold` | Pick from curated code templates, insert adapted to context |
 | `/onboard` | Joining a new codebase; workspace folders get a root `INDEX.md`, team repos get `*.local.md` artifacts |
 | `/add-repo` | Add a repo to a workspace: reads the map, proposes a destination, confirms before cloning |
@@ -254,7 +255,7 @@ curl -fsSL https://raw.githubusercontent.com/mauroepce/claude-workspace/main/bin
 **Uninstall** — plugin installs: from `/plugin`. Curl installs:
 
 ```bash
-rm -rf ~/.claude/skills/{work,quick-work,todo,kanban,issue,debug,conventions,architecture,journeys,explain,decision,code-review,safe-commit,safe-push,scaffold,onboard,add-repo,isolate,commands,adopt}
+rm -rf ~/.claude/skills/{work,quick-work,todo,kanban,issue,debug,conventions,architecture,journeys,explain,decision,code-review,safe-commit,safe-push,pr-feedback,scaffold,onboard,add-repo,isolate,commands,adopt}
 rm -rf ~/.claude/templates/
 ```
 

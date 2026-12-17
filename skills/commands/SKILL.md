@@ -39,7 +39,7 @@ Group skills by category:
 | **Task framework** | `/work`, `/quick-work`, `/todo`, `/kanban`, `/issue` |
 | **Codebase understanding** | `/conventions`, `/architecture`, `/journeys`, `/explain`, `/onboard` |
 | **Debugging & decisions** | `/debug`, `/decision` |
-| **Code review & commit** | `/code-review`, `/safe-commit`, `/safe-push` |
+| **Code review & commit** | `/code-review`, `/safe-commit`, `/safe-push`, `/pr-feedback` |
 | **Scaffolding & workspace** | `/scaffold`, `/add-repo`, `/isolate` |
 | **Meta** | `/commands` (this one), `/adopt` |
 
@@ -74,6 +74,7 @@ Code review & commit
   /code-review  — atomic quality review of staged/specified changes
   /safe-commit  — runs /code-review + /security-review + commit with confirm
   /safe-push    — full-branch review + push (refuses main without OK)
+  /pr-feedback  — triage PR review comments against recorded context before applying
 
 Scaffolding & workspace
   /scaffold     — pick a template from ~/.claude/templates/ and insert it

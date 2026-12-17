@@ -1,6 +1,6 @@
 ---
 name: adopt
-description: Adopt claude-workspace capabilities selectively into an existing workspace. Inspects the repo or multi-repo workspace, recommends which skills fit (todo, kanban, workspace onboarding, review gates, ...), flags conflicts with what is already installed, and installs only the chosen subset after confirmation. Use to try the toolkit without installing all 20 skills, or to tailor it to a workspace that already has its own commands.
+description: Adopt claude-workspace capabilities selectively into an existing workspace. Inspects the repo or multi-repo workspace, recommends which skills fit (todo, kanban, workspace onboarding, review gates, ...), flags conflicts with what is already installed, and installs only the chosen subset after confirmation. Use to try the toolkit without installing every skill, or to tailor it to a workspace that already has its own commands.
 ---
 
 # /adopt — Selective capability adoption
@@ -105,6 +105,7 @@ Use the catalog plus the evidence. Recommendations are signal-based, not a check
 | Commits with Claude | `safe-commit` / `safe-push` (pull `code-review`); offer the commit-gate hook |
 | Decisions worth remembering | `decision` |
 | GitHub issues and `gh` present | `issue` (pulls `work`) |
+| PRs/MRs reviewed by teammates; a ticket tracker or decisions log exists | `pr-feedback` |
 | Hard bugs | `debug` |
 | TS/JS stack | `scaffold` |
 | Interviews, tests, live coding | `isolate` |
