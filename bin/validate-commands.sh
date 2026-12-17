@@ -246,6 +246,7 @@ run_suite() {
 run_suite "/add-repo URL normalization" "${SKILLS_DIR}/add-repo/tests/normalize-git-url.test.sh"
 run_suite "recursive workspace discovery" "${SKILLS_DIR}/onboard/tests/discover-repos.test.sh"
 run_suite "selective installer" "${REPO_ROOT}/bin/tests/install-personal.test.sh"
+run_suite "OpenCode lifecycle plugin" "${REPO_ROOT}/bin/tests/opencode-plugin.test.sh"
 
 echo ""
 echo "Summary: ${checked} skills checked, ${errors} errors, ${warnings} warnings"

@@ -104,6 +104,8 @@ Note: the two lifecycle prompt hooks (post-edit self-check, session-close check)
 
 </details>
 
+OpenCode uses its own plugin API rather than these Claude Code hooks. An opt-in plugin provides equivalents for the commit gate, focused-task context, post-edit self-check, and session handoff reminder; see [Using the toolkit outside Claude Code](./docs/HARNESSES.md#lifecycle-plugin) for installation and version notes.
+
 <details>
 <summary><b>Option C — Adopt selectively</b> (start with one skill, add only what fits)</summary>
 
