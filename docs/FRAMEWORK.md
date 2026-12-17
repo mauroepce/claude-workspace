@@ -487,7 +487,20 @@ Together the two hooks bracket a session: session-status pushes context in at th
 - **PostToolUse on `Write|Edit`** — after every file write, the model is prompted to verify its own edit: syntax errors, missing imports, broken references. Issues get fixed immediately instead of surfacing at review time. A cheap always-on quality net between generation and review.
 - **Stop** — before the session ends, the model checks for uncommitted changes, an `in-progress` spec in `.claude/specs/`, and incomplete tasks, and tells the user what remains and where it is persisted. Session-close discipline as a mechanism instead of something the user has to remember.
 
-These two are prompt hooks, not command hooks — they nudge the model reliably at the right moments rather than enforcing deterministically. The commit gate stays a command hook because "no unreviewed diff enters history" must not depend on the model cooperating.
+These two Claude Code hooks are prompt hooks, not command hooks — they nudge the model reliably at the right moments rather than enforcing deterministically. The commit gate stays a command hook because "no unreviewed diff enters history" must not depend on the model cooperating.
+
+### OpenCode lifecycle equivalent (v2.2.5)
+
+OpenCode does not consume `hooks/hooks.json`; it exposes a separate plugin API. `opencode/plugins/claude-workspace.js` maps the same four behaviors onto hooks verified against OpenCode v2.2.5:
+
+| Behavior | OpenCode hook | Implementation |
+|---|---|---|
+| Block commits without a receipt for the exact staged diff | `permission.hook("evaluate")` | Inspects recognized shell permission resources and denies matching `git commit` commands. It uses Git directly (no `jq` or shared hook install required), rejects common auto-stage and pathspec forms, fails open on Git inspection errors or an empty staged diff, and does not honor an agent-supplied `SKIP_REVIEW_GATE=1` prefix. Shell parsing is best-effort, not a security boundary. |
+| Surface the focused `/todo` task | `session.hook("context")` | Adds the focused task as a system-context part for each model request. |
+| Prompt an edit self-check | `tool.hook("execute.after")` | Steers a synthetic prompt after successful `write`, `edit`, `apply_patch`, and `patch` tool calls. |
+| Remind before handoff | `session.hook("experimental.idle")` | Queues a synthetic reminder for uncommitted changes, in-progress specs, incomplete focused todos, and a possibly stale `STATUS.md`. Uses `resume: false`; this hook is experimental and the queued reminder is best-effort. |
+
+Install by copying the file to `~/.config/opencode/plugins/claude-workspace.js`, restart OpenCode, and confirm discovery in startup logs. See [HARNESSES.md](./HARNESSES.md#lifecycle-plugin) for the full install instructions and regression-test command. The permission gate checks recognized shell commit forms once loaded; the remaining callbacks provide prompts/context, not hard enforcement. Re-verify against the installed API after OpenCode upgrades.
 
 ## Separation of powers: the reviewer subagent
 

@@ -75,6 +75,7 @@ Copilot has no equivalent of Claude Code's `PreToolUse`/`SessionStart` contract.
 | Global compatibility | `~/.claude/skills`, `~/.agents/skills` |
 | Project compatibility | `.claude/skills`, `.agents/skills` |
 | Instructions | `AGENTS.md`, `opencode.json` |
+| Global plugins | `~/.config/opencode/plugins/<name>.js` |
 
 OpenCode reads `~/.claude/skills` as a compatibility source, so the curl installer's output works with **no extra step**. If you installed through the Claude Code plugin, the skills live in the plugin cache, not in `~/.claude/skills`; copy them explicitly:
 
@@ -85,11 +86,32 @@ cp -R ~/.claude/skills/. ~/.config/opencode/skills/
 
 Verify: start `opencode` and ask "where should I clone this repo into the workspace?". The skill should be advertised; load it explicitly with `@add-repo`.
 
-OpenCode has a plugin API, not shell hooks with Claude Code's lifecycle names. The commit gate is not portable; the skill's confirmation step and OpenCode's permission model are the enforcement.
+### Lifecycle plugin
+
+OpenCode has a plugin API rather than Claude Code's shell-hook contract. This repo includes an opt-in equivalent for the commit gate, focused-task context, post-edit self-check, and end-of-session reminders. Its hooks and synthetic-message behavior were checked against OpenCode **v2.2.5** on 2026-12-17; re-verify the hooks when upgrading OpenCode.
+
+Install the plugin globally so it applies to projects opened by this user:
+
+```bash
+mkdir -p ~/.config/opencode/plugins
+cp /path/to/claude-workspace/opencode/plugins/claude-workspace.js \
+  ~/.config/opencode/plugins/claude-workspace.js
+```
+
+Restart OpenCode and start a session. To verify discovery, launch with `--print-logs` and confirm the startup logs include `loading plugin` for `claude-workspace.js` without a plugin-load error. The plugin needs no extra npm dependencies and does not write toolkit state. The commit gate reads `.claude/review-passed`, the focused-task hook reads the existing todo files, and the idle reminder reads specs and Git status.
+
+| Claude Code hook | OpenCode v2.2.5 equivalent | Behavior |
+|---|---|---|
+| `PreToolUse` on `Bash` | `permission.hook("evaluate")` | Denies shell commit requests when the staged diff has no matching `.claude/review-passed` receipt. Fail-open if Git cannot inspect the repo or no diff is staged. Unlike the shell hook, an agent-supplied `SKIP_REVIEW_GATE=1` prefix does not bypass this plugin. |
+| `SessionStart` | `session.hook("context")` | Adds the `[FOCUSED]` task as a system-context part for model requests. |
+| `PostToolUse` on `Write\|Edit` | `tool.hook("execute.after")` | Steers a self-check message after successful `write`, `edit`, `apply_patch`, or `patch` tools. |
+| `Stop` | `session.hook("experimental.idle")` | Queues a handoff reminder for uncommitted changes, in-progress specs, incomplete focused todos, and a potentially stale `STATUS.md`; `resume: false` avoids restarting the agent. This hook is experimental in v2.2.5. |
+
+The commit gate checks recognized shell commit commands against the staged index; it explicitly rejects common auto-stage and pathspec forms that would evade the receipt. Shell parsing is best-effort rather than a security boundary: do not rely on this plugin to intercept every command hidden inside arbitrary shell wrappers. The context and reminder hooks provide model context, while the post-edit and handoff checks remain prompts rather than enforcement. The idle reminder is best-effort and can be missed if a queued synthetic message is never viewed. Regression tests run through `bin/validate-commands.sh` and can be invoked alone with `bash bin/tests/opencode-plugin.test.sh`; they require Node.js 18.13 or newer.
 
 ## What does not carry over
 
-- **Hook names and payloads.** `PreToolUse` and `SessionStart` are Claude Code contracts. Do not assume another harness fires them, or fires them with the same JSON.
+- **Hook names and payloads.** `PreToolUse` and `SessionStart` are Claude Code contracts. Do not assume another harness fires them, or fires them with the same JSON; OpenCode needs its separate plugin and version-specific API.
 - **The blocking `AskUserQuestion` assumption.** The framework's gates assume Claude Code's question tool waits indefinitely. In another harness, a confirmation step is an instruction the model follows, not a hard gate.
 - **Plugin namespacing.** `/claude-workspace:work` is a Claude Code plugin convention. Copilot and OpenCode use the path-derived name (`work`; OpenCode can load it as `@work`).
 - **Paths outside the skill.** `/scaffold` reads `~/.claude/templates/`, which only exists after the curl installer. The workspace skills do not have this dependency.
