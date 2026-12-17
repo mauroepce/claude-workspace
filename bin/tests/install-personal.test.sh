@@ -171,6 +171,19 @@ assert_file "$TMP_HOME/.claude/skills/code-review/SKILL.md"
 assert_file "$TMP_HOME/.claude/agents/code-reviewer.md"
 grep -q 'Review-gate hook' "$TMP_HOME/safe.log" || fail "safe-commit does not print the hooks note"
 
+# pr-feedback has no hard dependencies and needs no agent or hook note.
+PR_HOME="$TMP_HOME/pr-feedback-home"
+if ! HOME="$PR_HOME" bash "$INSTALLER" --only pr-feedback > "$TMP_HOME/pr-feedback.log" 2>&1; then
+  cat "$TMP_HOME/pr-feedback.log" >&2
+  fail "--only pr-feedback failed"
+fi
+assert_file "$PR_HOME/.claude/skills/pr-feedback/SKILL.md"
+[ "$(find "$PR_HOME/.claude/skills" -name SKILL.md | wc -l | tr -d ' ')" = "1" ] || fail "--only pr-feedback installed extra skills"
+assert_absent "$PR_HOME/.claude/agents/code-reviewer.md"
+if grep -q 'Review-gate hook' "$TMP_HOME/pr-feedback.log"; then
+  fail "pr-feedback printed the review-gate hook note"
+fi
+
 # Unknown ids fail before installing anything.
 if bash "$INSTALLER" --only nope > "$TMP_HOME/nope.log" 2>&1; then
   fail "unknown id was accepted"

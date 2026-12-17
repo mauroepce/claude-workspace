@@ -1,6 +1,6 @@
 # The Framework
 
-> A short, opinionated methodology for working with AI agents on production code. Not theoretical — the twenty `skills/` in this repo encode it.
+> A short, opinionated methodology for working with AI agents on production code. Not theoretical — the twenty-one `skills/` in this repo encode it.
 
 ## The thesis
 
@@ -14,7 +14,7 @@ The work has shifted. Writing code is no longer the senior skill — **directing
 
 This isn't novel philosophy. It's the practical operating model of senior engineers who have shipped real production code with agents in 2025–2026. The commands in this repo make it executable.
 
-## The twenty skills
+## The twenty-one skills
 
 Each skill is a folder `skills/<name>/SKILL.md` installed to `~/.claude/skills/`. Two invocation paths:
 
@@ -207,6 +207,23 @@ Inspects the full branch diff, runs security review across all commits being pus
 
 The win: the difference between a senior engineer and a fast one is what happens between `git commit` and `git push`. This command makes that gap deliberate.
 
+#### `/pr-feedback` — triage incoming review comments
+
+The other direction of review: comments a teammate left on your PR/MR, before you implement them. A review comment is treated as input, not as the source of truth. For each comment the skill gathers the ticket (description, acceptance criteria and comments, via the Atlassian integration when available), the recorded decisions, specs and blockers, the history of the commented lines, and other PRs or merged changes targeting the same base that touch the same files. Requests for tests, naming or formatting take a fast path with no investigation.
+
+Every comment gets an evidence level and an outcome — apply, apply with adjustment, do not apply, already handled elsewhere, or ask:
+
+| Level | Source | Allows "do not apply"? |
+|---|---|---|
+| 1 Recorded | Ticket fields and comments, decisions log, `DECISIONS.md`, specs | Yes, quoting the source |
+| 2 In the code | Git history, PR description, tests | No, supporting evidence only |
+| 3 User-provided | A decision made in a meeting or chat, stated by the user | Only once confirmed and recorded |
+| None | — | Never |
+
+Decisions that live only in a chat are not ignored: the skill asks once per contested comment, and a confirmed decision produces two drafts — a ticket comment and a `/decision`-format log entry — so the reply to the reviewer can cite something both sides can read. The triage persists to `.claude/pr-feedback/` (`*.local.md` in team-owned repos) so another session can resume it. The skill never posts, resolves threads, edits code or transitions tickets; accepted items go to `/quick-work` or `/work`, then through `/code-review` and `/safe-commit` as usual.
+
+Works on any git host: `gh` is used when available, other CLIs when installed, and pasted comments otherwise. The report lists every source it could not check.
+
 ### Scaffolding and meta
 
 #### `/scaffold` — insert a curated template
@@ -242,6 +259,13 @@ These are different scopes:
 - **`/code-review`** — file-level quality (naming, complexity, tests, edge cases). Doesn't know the spec; just looks at the code as code.
 
 You use both because they catch different things. `/work` Phase 5 might pass (the spec is satisfied) while `/code-review` flags a poorly-named helper variable.
+
+### `/code-review` vs `/pr-feedback`
+
+- **`/code-review`** — outgoing: reviews your staged diff before it is committed, and writes the receipt the commit gate checks.
+- **`/pr-feedback`** — incoming: evaluates what a reviewer asked you to change, against the context the reviewer may not have. It writes no receipt and changes no code.
+
+They chain: `/pr-feedback` decides what to change, `/quick-work` or `/work` changes it, `/code-review` reviews the result.
 
 ### `/decision` vs `/work` Phase 1 Q5 (Failure modes)
 
